@@ -7,10 +7,12 @@ import {
   ChevronRight,
   Loader2,
   RefreshCw,
+  FileText,
 } from "lucide-react";
 import { LABS_META } from "./data/labsMeta";
 import CodeDrawer from "./components/CodeDrawer";
 import DashboardView from "./components/DashboardView";
+import ReportTabView from "./components/ReportTabView";
 import StartupNoticeModal from "./components/StartupNoticeModal";
 import Lab1View from "./labs/Lab1View";
 import Lab2View from "./labs/Lab2View";
@@ -98,6 +100,8 @@ export default function App() {
         return <Lab6View samples={samples} />;
       case "lab7":
         return <Lab7View samples={samples} />;
+      case "report":
+        return <ReportTabView />;
       default:
         return <DashboardView onSelectTab={setActiveTab} backendStatus={backendStatus} />;
     }
@@ -186,6 +190,35 @@ export default function App() {
               </button>
             );
           })}
+
+          <div className="pt-4 pb-1 px-3 text-[10px] font-mono-tech uppercase tracking-widest text-slate-500">
+            Documentation
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("report");
+              setSidebarOpen(false);
+            }}
+            className={`w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-left transition cursor-pointer ${
+              activeTab === "report"
+                ? "bg-[#DC0000] text-white border border-[#FFD700]/70 shadow-md shadow-[#DC0000]/30"
+                : "text-slate-300 hover:bg-[#121C36] border border-transparent hover:border-[#1E2B4D]"
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <FileText
+                className={`h-4 w-4 shrink-0 ${
+                  activeTab === "report" ? "text-white" : "text-[#FFD700]"
+                }`}
+              />
+              <span className="text-xs font-semibold truncate">Laboratory Report (PDF)</span>
+            </div>
+            {activeTab === "report" && (
+              <ChevronRight className="h-3.5 w-3.5 text-[#FFD700] shrink-0" />
+            )}
+          </button>
         </nav>
 
         <div className="border-t border-[#1E2B4D] p-4 text-[11px] font-mono-tech text-slate-400">
@@ -237,6 +270,10 @@ export default function App() {
                     {currentLabMeta.title}
                   </h2>
                 </>
+              ) : activeTab === "report" ? (
+                <h2 className="text-base sm:text-lg font-bold text-white font-display truncate">
+                  CSST106 // Laboratory Compilation Report (PDF)
+                </h2>
               ) : (
                 <h2 className="text-base sm:text-lg font-bold text-white font-display truncate">
                   CSST106 // Computer Vision Telemetry Dashboard

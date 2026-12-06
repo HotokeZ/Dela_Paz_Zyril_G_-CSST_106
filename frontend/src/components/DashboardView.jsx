@@ -1,4 +1,4 @@
-import { ArrowRight, Cpu, Activity, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Cpu, Activity, CheckCircle2, FileText } from "lucide-react";
 import { LABS_META } from "../data/labsMeta";
 
 export default function DashboardView({ onSelectTab, backendStatus }) {
@@ -24,6 +24,17 @@ export default function DashboardView({ onSelectTab, backendStatus }) {
             <p className="text-[11px] font-mono-tech text-slate-400">
               Note: Hosted on a free-tier server—initial wake-up or first-time execution of heavy AI labs (Labs 05–07) may take 20–60 seconds.
             </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => onSelectTab("report")}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#DC0000] px-4 py-2 text-xs font-bold text-white hover:bg-[#b80000] transition shadow-lg shadow-[#DC0000]/25 cursor-pointer"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                View Included Laboratory Report (PDF)
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 shrink-0">
