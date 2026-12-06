@@ -81,6 +81,12 @@ export default function Lab7View({ samples }) {
         </div>
       )}
 
+      {result?.semantic_error && (
+        <div className="rounded-lg border border-[#FFD700]/50 bg-[#FFD700]/10 px-4 py-2 text-xs text-[#FFD700]">
+          {result.semantic_error}
+        </div>
+      )}
+
       {/* Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 rounded-xl border border-[#1E2B4D] bg-[#0B1224] p-4">
         <div className="space-y-2">

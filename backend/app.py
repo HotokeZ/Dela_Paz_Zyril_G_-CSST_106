@@ -22,6 +22,7 @@ DIST_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend", 
 
 app = Flask(__name__, static_folder=DIST_DIR if os.path.isdir(DIST_DIR) else None)
 CORS(app)
+ensure_samples()
 
 
 def _extract_params(req) -> dict:
@@ -167,5 +168,6 @@ def serve_frontend(path):
 
 if __name__ == "__main__":
     ensure_samples()
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)
 

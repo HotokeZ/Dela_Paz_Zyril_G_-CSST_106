@@ -1,6 +1,7 @@
 import time
 import cv2
 import numpy as np
+from .memory import release_heavy_models
 from .utils import encode_image
 
 _DEEPLAB_MODEL = None
@@ -21,6 +22,7 @@ _VOC_PALETTE = np.array([
 
 def _get_deeplab():
     global _DEEPLAB_MODEL, _DEEPLAB_PREPROCESS
+    release_heavy_models(keep="lab7")
     if _DEEPLAB_MODEL is not None:
         return _DEEPLAB_MODEL, _DEEPLAB_PREPROCESS
 
@@ -30,6 +32,7 @@ def _get_deeplab():
         deeplabv3_mobilenet_v3_large,
     )
 
+    torch.set_num_threads(1)
     weights = DeepLabV3_MobileNet_V3_Large_Weights.DEFAULT
     _DEEPLAB_MODEL = deeplabv3_mobilenet_v3_large(weights=weights).eval()
     _DEEPLAB_PREPROCESS = weights.transforms()
@@ -109,35 +112,39 @@ def process_lab7(img: np.ndarray, params: dict) -> dict:
     # 4. Semantic Segmentation (DeepLabV3 MobileNetV3)
     semantic_vis = None
     semantic_classes = []
+    semantic_error = None
     if run_semantic:
-        import torch
-        from PIL import Image
+        try:
+            import torch
+            from PIL import Image
 
-        model, preprocess = _get_deeplab()
-        rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        pil_img = Image.fromarray(rgb)
-        input_tensor = preprocess(pil_img).unsqueeze(0)
-        with torch.no_grad():
-            output = model(input_tensor)["out"][0]
-        pred_mask = output.argmax(0).byte().cpu().numpy()
-        pred_resized = cv2.resize(pred_mask, (w, h), interpolation=cv2.INTER_NEAREST)
+            model, preprocess = _get_deeplab()
+            rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+            pil_img = Image.fromarray(rgb)
+            input_tensor = preprocess(pil_img).unsqueeze(0)
+            with torch.no_grad():
+                output = model(input_tensor)["out"][0]
+            pred_mask = output.argmax(0).byte().cpu().numpy()
+            pred_resized = cv2.resize(pred_mask, (w, h), interpolation=cv2.INTER_NEAREST)
 
-        color_mask_rgb = _VOC_PALETTE[pred_resized]
-        color_mask_bgr = cv2.cvtColor(color_mask_rgb, cv2.COLOR_RGB2BGR)
-        semantic_vis = cv2.addWeighted(img, 0.45, color_mask_bgr, 0.55, 0)
+            color_mask_rgb = _VOC_PALETTE[pred_resized]
+            color_mask_bgr = cv2.cvtColor(color_mask_rgb, cv2.COLOR_RGB2BGR)
+            semantic_vis = cv2.addWeighted(img, 0.45, color_mask_bgr, 0.55, 0)
 
-        unique_ids, counts = np.unique(pred_resized, return_counts=True)
-        total_px = float(h * w)
-        for cid, cnt in zip(unique_ids, counts):
-            pct = round(float(cnt) / total_px * 100, 2)
-            if pct >= 0.3 and cid < len(_VOC_CLASSES):
-                rgb_c = _VOC_PALETTE[cid].tolist()
-                semantic_classes.append({
-                    "id": int(cid),
-                    "name": _VOC_CLASSES[cid],
-                    "coverage_pct": pct,
-                    "color": f"rgb({rgb_c[0]}, {rgb_c[1]}, {rgb_c[2]})",
-                })
+            unique_ids, counts = np.unique(pred_resized, return_counts=True)
+            total_px = float(h * w)
+            for cid, cnt in zip(unique_ids, counts):
+                pct = round(float(cnt) / total_px * 100, 2)
+                if pct >= 0.3 and cid < len(_VOC_CLASSES):
+                    rgb_c = _VOC_PALETTE[cid].tolist()
+                    semantic_classes.append({
+                        "id": int(cid),
+                        "name": _VOC_CLASSES[cid],
+                        "coverage_pct": pct,
+                        "color": f"rgb({rgb_c[0]}, {rgb_c[1]}, {rgb_c[2]})",
+                    })
+        except Exception as exc:
+            semantic_error = f"Semantic segmentation skipped: {exc}"
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
 
@@ -149,6 +156,7 @@ def process_lab7(img: np.ndarray, params: dict) -> dict:
             "processing_ms": elapsed_ms,
         },
         "semantic_classes": semantic_classes,
+        "semantic_error": semantic_error,
         "images": {
             "original": encode_image(img),
             "otsu": encode_image(otsu_mask),

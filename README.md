@@ -40,3 +40,11 @@ npm run dev
 ```
 Runs on `http://localhost:5173` (proxied to `/api` -> `http://localhost:5000`).
 
+## Deploying to Render (Free Tier)
+This repository includes [`render.yaml`](render.yaml) and [`runtime.txt`](runtime.txt) configured for Render's free Python web service:
+- **Build Command:** `pip install -r backend/requirements.txt && cd frontend && npm install && npm run build`
+- **Start Command:** `gunicorn --chdir backend app:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120`
+- **Environment:** `PYTHON_VERSION=3.12.8`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`
+
+Uses `opencv-python-headless`, CPU-only PyTorch wheels, and automatic model-cache cleanup between Labs 5, 6, and 7 to minimize RAM usage.
+

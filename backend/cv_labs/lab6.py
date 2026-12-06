@@ -1,6 +1,7 @@
 import time
 import cv2
 import numpy as np
+from .memory import release_heavy_models
 from .utils import encode_image
 
 _YOLO_MODEL = None
@@ -9,11 +10,14 @@ _YOLO_MODEL_NAME = None
 
 def _get_yolo_model():
     global _YOLO_MODEL, _YOLO_MODEL_NAME
+    release_heavy_models(keep="lab6")
     if _YOLO_MODEL is not None:
         return _YOLO_MODEL, _YOLO_MODEL_NAME
 
+    import torch
     from ultralytics import YOLO
 
+    torch.set_num_threads(1)
     for candidate in ("yolo11n.pt", "yolov8n.pt"):
         try:
             _YOLO_MODEL = YOLO(candidate)

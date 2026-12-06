@@ -6,6 +6,7 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 from sklearn.svm import SVC
+from .memory import release_heavy_models
 from .utils import encode_image
 
 _DATASET_CACHE = None
@@ -61,6 +62,7 @@ def _norm_to_uint8(arr2d: np.ndarray) -> np.ndarray:
 
 def process_lab5(params: dict) -> dict:
     """Lab 05: PCA (Eigenfaces) Dimensionality Reduction & SVM Face Recognition."""
+    release_heavy_models(keep="lab5")
     ds = _load_face_dataset()
     X_train, X_test = ds["X_train"], ds["X_test"]
     y_train, y_test = ds["y_train"], ds["y_test"]
