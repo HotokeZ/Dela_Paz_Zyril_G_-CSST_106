@@ -11,6 +11,7 @@ import {
 import { LABS_META } from "./data/labsMeta";
 import CodeDrawer from "./components/CodeDrawer";
 import DashboardView from "./components/DashboardView";
+import StartupNoticeModal from "./components/StartupNoticeModal";
 import Lab1View from "./labs/Lab1View";
 import Lab2View from "./labs/Lab2View";
 import Lab3View from "./labs/Lab3View";
@@ -25,6 +26,7 @@ export default function App() {
   const [samples, setSamples] = useState([]);
   const [backendStatus, setBackendStatus] = useState("waking"); // "waking" | "online" | "offline"
   const [wakeSeconds, setWakeSeconds] = useState(0);
+  const [showStartupModal, setShowStartupModal] = useState(true);
 
   const connectBackend = () => {
     let cancelled = false;
@@ -268,7 +270,7 @@ export default function App() {
         )}
 
         <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto space-y-4">
-          {backendStatus === "waking" && (
+          {!showStartupModal && backendStatus === "waking" && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FFD700]/50 bg-[#FFD700]/10 px-4 py-3 text-xs text-[#FFD700]">
               <div className="flex items-center gap-3">
                 <Loader2 className="h-4 w-4 animate-spin shrink-0" />
@@ -284,7 +286,7 @@ export default function App() {
             </div>
           )}
 
-          {backendStatus === "offline" && (
+          {!showStartupModal && backendStatus === "offline" && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DC0000]/60 bg-[#DC0000]/15 px-4 py-3 text-xs text-red-200">
               <span>
                 Unable to reach the Computer Vision backend. The server may still be starting up on free-tier hosting.
@@ -303,6 +305,14 @@ export default function App() {
           {renderContent()}
         </main>
       </div>
+
+      {showStartupModal && (
+        <StartupNoticeModal
+          backendStatus={backendStatus}
+          wakeSeconds={wakeSeconds}
+          onClose={() => setShowStartupModal(false)}
+        />
+      )}
     </div>
   );
 }
