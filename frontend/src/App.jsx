@@ -5,6 +5,8 @@ import {
   Menu,
   X,
   ChevronRight,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { LABS_META } from "./data/labsMeta";
 import CodeDrawer from "./components/CodeDrawer";
@@ -21,17 +23,57 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [samples, setSamples] = useState([]);
-  const [backendOk, setBackendOk] = useState(false);
+  const [backendStatus, setBackendStatus] = useState("waking"); // "waking" | "online" | "offline"
+  const [wakeSeconds, setWakeSeconds] = useState(0);
+
+  const connectBackend = () => {
+    let cancelled = false;
+    let attempts = 0;
+    setBackendStatus("waking");
+    setWakeSeconds(0);
+
+    const tickTimer = setInterval(() => {
+      if (!cancelled) setWakeSeconds((s) => s + 1);
+    }, 1000);
+
+    const probe = async () => {
+      if (cancelled) return;
+      attempts += 1;
+      try {
+        const res = await fetch("/api/health");
+        if (res.ok) {
+          const sampleRes = await fetch("/api/samples");
+          const sampleData = sampleRes.ok ? await sampleRes.json() : { samples: [] };
+          if (!cancelled) {
+            setSamples(sampleData.samples || []);
+            setBackendStatus("online");
+            clearInterval(tickTimer);
+          }
+          return;
+        }
+      } catch {
+        // Backend may still be waking up on free-tier hosting
+      }
+
+      if (!cancelled) {
+        if (attempts < 25) {
+          setTimeout(probe, 3000);
+        } else {
+          setBackendStatus("offline");
+          clearInterval(tickTimer);
+        }
+      }
+    };
+
+    probe();
+    return () => {
+      cancelled = true;
+      clearInterval(tickTimer);
+    };
+  };
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((r) => setBackendOk(r.ok))
-      .catch(() => setBackendOk(false));
-
-    fetch("/api/samples")
-      .then((r) => r.json())
-      .then((d) => setSamples(d.samples || []))
-      .catch(() => {});
+    return connectBackend();
   }, []);
 
   const currentLabMeta = LABS_META.find((l) => l.id === activeTab);
@@ -39,7 +81,7 @@ export default function App() {
   const renderContent = () => {
     switch (activeTab) {
       case "dashboard":
-        return <DashboardView onSelectTab={setActiveTab} backendOk={backendOk} />;
+        return <DashboardView onSelectTab={setActiveTab} backendStatus={backendStatus} />;
       case "lab1":
         return <Lab1View samples={samples} />;
       case "lab2":
@@ -55,7 +97,7 @@ export default function App() {
       case "lab7":
         return <Lab7View samples={samples} />;
       default:
-        return <DashboardView onSelectTab={setActiveTab} backendOk={backendOk} />;
+        return <DashboardView onSelectTab={setActiveTab} backendStatus={backendStatus} />;
     }
   };
 
@@ -147,8 +189,20 @@ export default function App() {
         <div className="border-t border-[#1E2B4D] p-4 text-[11px] font-mono-tech text-slate-400">
           <div className="flex items-center justify-between">
             <span>CV Backend</span>
-            <span className={backendOk ? "text-emerald-400" : "text-[#DC0000]"}>
-              {backendOk ? "● CONNECTED" : "● DISCONNECTED"}
+            <span
+              className={
+                backendStatus === "online"
+                  ? "text-emerald-400"
+                  : backendStatus === "waking"
+                  ? "text-[#FFD700] animate-pulse"
+                  : "text-[#DC0000]"
+              }
+            >
+              {backendStatus === "online"
+                ? "● CONNECTED"
+                : backendStatus === "waking"
+                ? "● WAKING UP..."
+                : "● DISCONNECTED"}
             </span>
           </div>
         </div>
@@ -213,7 +267,39 @@ export default function App() {
           </>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto space-y-4">
+          {backendStatus === "waking" && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FFD700]/50 bg-[#FFD700]/10 px-4 py-3 text-xs text-[#FFD700]">
+              <div className="flex items-center gap-3">
+                <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                <div>
+                  <span className="font-bold uppercase font-mono-tech">
+                    Initializing Computer Vision Server ({wakeSeconds}s)...
+                  </span>{" "}
+                  <span className="text-slate-200">
+                    Initial loading may take <strong>30–60 seconds</strong> because this app runs on a limited free-tier hosting service that spins down when idle.
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {backendStatus === "offline" && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DC0000]/60 bg-[#DC0000]/15 px-4 py-3 text-xs text-red-200">
+              <span>
+                Unable to reach the Computer Vision backend. The server may still be starting up on free-tier hosting.
+              </span>
+              <button
+                type="button"
+                onClick={connectBackend}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC0000] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#b80000] cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry Connection
+              </button>
+            </div>
+          )}
+
           {renderContent()}
         </main>
       </div>

@@ -1,7 +1,7 @@
 import { ArrowRight, Cpu, Activity, CheckCircle2 } from "lucide-react";
 import { LABS_META } from "../data/labsMeta";
 
-export default function DashboardView({ onSelectTab, backendOk }) {
+export default function DashboardView({ onSelectTab, backendStatus }) {
   return (
     <div className="space-y-6">
       {/* Hero Telemetry Banner */}
@@ -21,6 +21,9 @@ export default function DashboardView({ onSelectTab, backendOk }) {
               pixel matrix manipulation and edge gradients to Eigenface PCA recognition, YOLOv11 object
               detection, and DeepLabV3 semantic segmentation.
             </p>
+            <p className="text-[11px] font-mono-tech text-slate-400">
+              Note: Hosted on a free-tier server—initial wake-up or first-time execution of heavy AI labs (Labs 05–07) may take 20–60 seconds.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 shrink-0">
@@ -37,11 +40,19 @@ export default function DashboardView({ onSelectTab, backendOk }) {
               <div className="flex items-center gap-1.5 mt-1">
                 <span
                   className={`h-2.5 w-2.5 rounded-full ${
-                    backendOk ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-[#DC0000]"
+                    backendStatus === "online"
+                      ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                      : backendStatus === "waking"
+                      ? "bg-[#FFD700] animate-pulse shadow-[0_0_8px_#FFD700]"
+                      : "bg-[#DC0000]"
                   }`}
                 />
                 <span className="text-sm font-bold font-mono-tech text-white">
-                  {backendOk ? "ONLINE" : "OFFLINE"}
+                  {backendStatus === "online"
+                    ? "ONLINE"
+                    : backendStatus === "waking"
+                    ? "WAKING..."
+                    : "OFFLINE"}
                 </span>
               </div>
             </div>
